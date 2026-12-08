@@ -7,7 +7,7 @@ namespace Wispr;
 final class Request
 {
     /**
-     * @param array<string, mixed>  $query   Query string values, as PHP parses them
+     * @param array<array-key, mixed> $query   Query string values, as PHP parses them
      * @param array<string, mixed>  $post    Form values, as PHP parses them
      * @param array<string, string> $headers Lowercased header names
      */
@@ -26,8 +26,9 @@ final class Request
      *
      * @param array<string, mixed>  $post
      * @param array<string, string> $headers
+     * @param array<array-key, mixed> $query
      */
-    public static function create(string $method, string $path, array $post = [], array $headers = []): self
+    public static function create(string $method, string $path, array $post = [], array $headers = [], array $query = []): self
     {
         $normalised = [];
 
@@ -35,7 +36,7 @@ final class Request
             $normalised[strtolower($name)] = $value;
         }
 
-        return new self(strtoupper($method), '/' . trim($path, '/'), [], $post, $normalised);
+        return new self(strtoupper($method), '/' . trim($path, '/'), $query, $post, $normalised);
     }
 
     public static function fromGlobals(): self

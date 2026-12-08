@@ -2,6 +2,10 @@
 
 > A PHP 8.6 framework that describes itself in one file you can read.
 
+**Documentation:** <https://wispr-framework.github.io/> — static, searchable, and
+readable by an agent (`llms.txt`). **Packages:** `wispr/core`,
+`wispr/database`, `wispr/app`.
+
 Wispr is a small kernel, an explicit map, and no magic at boot. The application
 compiles to `app.map.php` — a PHP file you can read, diff and review — and
 production refuses to start if that file no longer matches the code.

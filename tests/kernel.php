@@ -37,6 +37,12 @@ final class KernelProbe
         return Response::html('Bye, ' . $name);
     }
 
+    /** @return Response */
+    public function search(Request $request): Response
+    {
+        return Response::json(['query' => $request->query]);
+    }
+
     public function wrong(): string
     {
         return 'not a response';
@@ -78,6 +84,13 @@ $map = [
     ],
     [
         'verb' => 'GET',
+        'path' => '/search',
+        'params' => [],
+        'args' => [['kind' => 'request']],
+        'handler' => [KernelProbe::class, 'search'],
+    ],
+    [
+        'verb' => 'GET',
         'path' => '/wrong',
         'params' => [],
         'args' => [],
@@ -102,6 +115,10 @@ $harness->ok(
     'a parameter is url-decoded',
     str_contains($kernel->handle(Request::create('GET', '/bye/Ada%20Lovelace'))->body(), 'Ada Lovelace'),
 );
+
+$search = $kernel->handle(Request::create('GET', '/search', [], [], ['q' => 'map', 'page' => '2']));
+$harness->ok('a query array reaches the handler', str_contains($search->body(), '"q":"map"'));
+$harness->ok('the query stays out of the path', !str_contains($search->body(), '?'));
 
 echo "\nfailures carry a code\n";
 

@@ -1,0 +1,54 @@
+{
+    "name": "wispr/core",
+    "description": "A PHP 8.6 framework that describes itself in one file you can read.",
+    "type": "library",
+    "license": "MIT",
+    "keywords": [
+        "framework",
+        "kernel",
+        "php",
+        "php86"
+    ],
+    "require": {
+        "php": "^8.6"
+    },
+    "require-dev": {
+        "latte/latte": "^3.1",
+        "phpstan/phpstan": "^2.1"
+    },
+    "suggest": {
+        "latte/latte": "The view engine our example and reference apps use — any engine works, the kernel ships none"
+    },
+    "autoload": {
+        "psr-4": {
+            "Wispr\\": "src/"
+        },
+        "files": [
+            "src/helpers.php"
+        ]
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": [
+            "php apps/example/tests/boot.php",
+            "php apps/example/tests/validation.php",
+            "php apps/example/tests/session.php",
+            "php apps/example/tests/csrf.php",
+            "php apps/example/tests/auth.php",
+            "php apps/example/tests/console.php",
+            "php apps/example/tests/container.php",
+            "php apps/example/tests/mcp.php",
+            "php apps/example/tests/php86.php",
+            "php packages/database/tests/connection.php",
+            "php packages/database/tests/query.php",
+            "php packages/database/tests/schema.php",
+            "php packages/database/tests/migrator.php",
+            "php packages/database/tests/security.php",
+            "php packages/database/tests/ids.php",
+            "php packages/database/tests/drivers.php"
+        ],
+        "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M"
+    }
+}

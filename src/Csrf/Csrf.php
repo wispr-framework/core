@@ -1,0 +1,86 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Wispr\Csrf;
+
+use Wispr\ErrorCatalogue;
+use Wispr\Request;
+use Wispr\Session\Session;
+
+/**
+ * Cross-site request forgery, for cookie-based sessions only.
+ *
+ * A request that arrives without a session cookie has no session state a forged
+ * form could reuse, so it is left alone: that is what keeps the JSON API usable
+ * without a token dance. A request that does carry the cookie must prove it
+ * comes from the site itself.
+ */
+final class Csrf
+{
+    private const SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+    private const HEADER = 'x-csrf-token';
+
+    public function __construct(
+        private readonly Session $session,
+        private readonly string $key = '_csrf_token',
+    ) {
+    }
+
+    /**
+     * The token for this session, created on first use. Stable, so every form on
+     * every page of one session carries the same value.
+     */
+    public function token(): string
+    {
+        $token = $this->session->get($this->key);
+
+        if (!is_string($token) || $token === '') {
+            $token = bin2hex(random_bytes(32));
+            $this->session->set($this->key, $token);
+        }
+
+        return $token;
+    }
+
+    /** Constant-time comparison; anything that is not a string simply fails. */
+    public function verify(mixed $token): bool
+    {
+        $expected = $this->session->get($this->key);
+
+        if (!is_string($expected) || $expected === '') {
+            return false;
+        }
+
+        return is_string($token) && hash_equals($expected, $token);
+    }
+
+    /** A ready-to-paste hidden input, escaped. */
+    public function field(): string
+    {
+        return '<input type="hidden" name="' . e($this->key) . '" value="' . e($this->token()) . '">';
+    }
+
+    /**
+     * Refuses a state-changing request that carries a session cookie but no valid
+     * token. Called by the front controller before dispatch, so no handler can
+     * forget it.
+     */
+    public function guard(Request $request): void
+    {
+        if (in_array($request->method, self::SAFE_METHODS, true)) {
+            return;
+        }
+
+        if (!$this->session->fromCookie()) {
+            return;
+        }
+
+        $sent = $request->post[$this->key] ?? $request->header(self::HEADER);
+
+        if (!$this->verify($sent)) {
+            throw ErrorCatalogue::error('E_CSRF');
+        }
+    }
+}

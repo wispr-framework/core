@@ -70,13 +70,19 @@ php apps/example/bin/wispr serve    # http://127.0.0.1:8000
 application should copy: one feature folder, its route, its template, its
 `boot.php`.
 
-**Start your own application**: copy `apps/reference/` — nothing to edit, its
-`boot.php` finds the kernel beside the repository or in `vendor/wispr/core/`.
-It also carries a `composer.json` under the name `wispr/app`, which is what
-`composer create-project` will install once it is published.
+**Start your own application**:
 
-Once `0.1.0-alpha` is out, both become one command — `composer create-project
-wispr/app my-app` — and `PUBLISHING.md` records what has to happen before that.
+```bash
+composer create-project wispr/app my-app --stability=alpha
+```
+
+The flag lasts as long as there is no stable tag. `apps/reference/` in this
+repository is the same folder, if you would rather read it first — copying it
+needs no edit, its `boot.php` finds the kernel beside the repository or in
+`vendor/wispr/core/`.
+
+Published packages: `wispr/core` and `wispr/database` are on Packagist under
+`0.1.0-alpha`; `PUBLISHING.md` records what is left before a stable tag.
 
 Check the gates yourself:
 

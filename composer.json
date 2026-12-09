@@ -40,6 +40,7 @@
             "php apps/example/tests/console.php",
             "php apps/example/tests/container.php",
             "php apps/example/tests/mcp.php",
+            "php docs/tests/markdown.php",
             "php apps/example/tests/php86.php",
             "php packages/database/tests/connection.php",
             "php packages/database/tests/query.php",

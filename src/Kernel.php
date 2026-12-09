@@ -36,14 +36,34 @@ final class Kernel
     }
 
     /**
-     * Production boot: the committed map is read, and verified against the
-     * sources before the first request. A stale map stops the process here.
+     * Boot from the compiled map.
+     *
+     * It does not hash the source tree. Verification costs about 4 µs per
+     * source file on a real disk — 772 µs at 200 files, paid on every request
+     * in the classic PHP lifecycle, which measured as an eleven-fold drop in
+     * throughput. A map that no longer describes the code is a *deployment*
+     * error, and the cheapest moment to catch it is the build:
+     *
+     *     wispr map --check     # recompiles and diffs, exit 1 on drift
+     *
+     * Set `WISPR_VERIFY_MAP=1` (or pass $verify = true) to also re-check at
+     * boot — for a deployment that cannot run the build step, or a runtime that
+     * boots once per worker, where the cost is paid once.
      *
      * @param array{routes: list<array>, commands: list<array>, sources?: array<string, mixed>} $map
      */
-    public static function fromMap(array $map, string $baseDir, ?Container $container = null, bool $verbose = false): self
-    {
-        MapGuard::verify($map, $baseDir);
+    public static function fromMap(
+        array $map,
+        string $baseDir,
+        ?Container $container = null,
+        bool $verbose = false,
+        ?bool $verify = null,
+    ): self {
+        $verify ??= getenv('WISPR_VERIFY_MAP') === '1';
+
+        if ($verify) {
+            MapGuard::verify($map, $baseDir);
+        }
 
         return new self($map, $container, $verbose);
     }

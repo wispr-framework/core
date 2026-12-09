@@ -50,6 +50,23 @@ final class Response
         return $this->code;
     }
 
+    /**
+     * The same response with one more header.
+     *
+     * A 401 that must challenge the browser needs `WWW-Authenticate`, and a
+     * browser ignores a challenge that is not there: it shows the error page
+     * instead of opening its credential box. Controllers build responses; only
+     * the entry point knows the realm.
+     */
+    public function withHeader(string $name, string $value): self
+    {
+        if (preg_match('/[\r\n]/', $name . $value) === 1) {
+            throw new \InvalidArgumentException("Header $name contains a line break.");
+        }
+
+        return new self($this->body, $this->code, [...$this->headers, $name => $value]);
+    }
+
     public function body(): string
     {
         return $this->body;

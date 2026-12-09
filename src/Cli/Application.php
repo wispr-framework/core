@@ -17,11 +17,27 @@ use Wispr\Surface;
  * The framework CLI, shared by every application.
  *
  * An app's bin/wispr is three lines: it hands its root and its argv to this
- * class. Five commands, no more: map, describe, explain, serve, and whatever the
- * map discovered.
+ * class. The fixed commands — map, describe, explain, serve, mcp, new — plus
+ * whatever the map discovered.
  */
 final class Application
 {
+    /**
+     * The archetypes `wispr new` knows, and the package each one installs.
+     *
+     * An explicit list, not "whatever Composer can resolve": a typo must fail
+     * with a sentence rather than silently create a blank project.
+     *
+     * @var array<string, string>
+     */
+    public const ARCHETYPES = [
+        'blank' => 'wispr/app',
+        'api' => 'wispr/api',
+        'blog' => 'wispr/blog',
+    ];
+
+    private const NEW_USAGE = 'usage: wispr new <blank|api|blog> <directory>';
+
     /** @param list<string> $argv */
     public static function main(string $root, array $argv, ?Container $container = null): int
     {
@@ -34,9 +50,187 @@ final class Application
             'explain' => self::explain($argv, $output),
             'serve' => self::serve($root, $argv, $output),
             'mcp' => self::mcp($root, $output),
+            'new' => self::create($root, $argv, $output),
             'help', '--help', '-h' => self::help($output),
             default => self::run($root, $command, $argv, $output, $container),
         };
+    }
+
+    /**
+     * Validate `wispr new` before it touches the disk or the network.
+     *
+     * Kept apart from `create()` so the rules are testable without Composer:
+     * a known archetype is accepted, an unknown one is refused, the directory
+     * must stay under the current working directory, and it must be empty.
+     *
+     * @param list<string> $argv the full argv, command included
+     * @return array{ok: bool, package: string, directory: string, path: string, messages: list<string>}
+     */
+    public static function planNew(string $cwd, array $argv): array
+    {
+        $archetype = $argv[2] ?? '';
+        $directory = $argv[3] ?? '';
+
+        if ($archetype === '' || $directory === '') {
+            return self::refuseNew(self::NEW_USAGE);
+        }
+
+        if (!isset(self::ARCHETYPES[$archetype])) {
+            return self::refuseNew(sprintf('unknown archetype: %s', $archetype), self::NEW_USAGE);
+        }
+
+        $base = realpath($cwd);
+        $base = $base === false ? $cwd : $base;
+        $path = self::normalizePath($directory, $base);
+        $prefix = rtrim($base, '/') . '/';
+
+        // Lexical, before Composer sees the argument: `../x`, `/etc/x` and a
+        // bare `.` all resolve outside (or onto) the working directory.
+        if (!str_starts_with($path, $prefix) || $path === rtrim($base, '/')) {
+            return self::refuseNew(sprintf('refusing a directory outside the current working directory: %s', $directory));
+        }
+
+        if (is_file($path)) {
+            return self::refuseNew(sprintf('refusing to write over a file: %s', $directory));
+        }
+
+        if (is_dir($path)) {
+            // An existing symlink can point out of the tree even when its
+            // name does not; the realpath decides.
+            $real = realpath($path);
+
+            if ($real !== false && !str_starts_with($real, $prefix)) {
+                return self::refuseNew(sprintf('refusing a directory outside the current working directory: %s', $directory));
+            }
+
+            $entries = scandir($path);
+
+            if ($entries !== false && array_diff($entries, ['.', '..']) !== []) {
+                return self::refuseNew(sprintf('refusing to write into a non-empty directory: %s', $directory));
+            }
+        }
+
+        return [
+            'ok' => true,
+            'package' => self::ARCHETYPES[$archetype],
+            'directory' => $directory,
+            'path' => $path,
+            'messages' => [],
+        ];
+    }
+
+    /**
+     * @return array{ok: bool, package: string, directory: string, path: string, messages: list<string>}
+     */
+    private static function refuseNew(string $message, ?string $usage = null): array
+    {
+        return [
+            'ok' => false,
+            'package' => '',
+            'directory' => '',
+            'path' => '',
+            'messages' => $usage === null ? [$message] : [$message, $usage],
+        ];
+    }
+
+    /**
+     * Resolve a path against a base without touching the filesystem: the
+     * directory does not exist yet, so realpath() cannot be used.
+     */
+    private static function normalizePath(string $path, string $base): string
+    {
+        $path = str_replace('\\', '/', $path);
+        $absolute = str_starts_with($path, '/') ? $path : rtrim($base, '/') . '/' . $path;
+        $segments = [];
+
+        foreach (explode('/', $absolute) as $segment) {
+            if ($segment === '' || $segment === '.') {
+                continue;
+            }
+
+            if ($segment === '..') {
+                array_pop($segments);
+
+                continue;
+            }
+
+            $segments[] = $segment;
+        }
+
+        return '/' . implode('/', $segments);
+    }
+
+    /**
+     * `wispr new <archetype> <directory>`: the thin wrapper the docs promised.
+     * Composer does the install; this decides whether the arguments say so.
+     *
+     * @param list<string> $argv
+     */
+    private static function create(string $root, array $argv, Output $output): int
+    {
+        $cwd = getcwd();
+        $plan = self::planNew($cwd === false ? $root : $cwd, $argv);
+
+        if (!$plan['ok']) {
+            foreach ($plan['messages'] as $message) {
+                $output->error($message);
+            }
+
+            return 1;
+        }
+
+        $composer = self::composer();
+
+        if ($composer === null) {
+            $output->error('composer is not on PATH. Install Composer, then run:');
+            $output->line('  ' . self::createProjectCommand('composer', $plan));
+
+            return 1;
+        }
+
+        $command = self::createProjectCommand($composer, $plan);
+        $output->line($command);
+        passthru($command, $status);
+
+        return (int) $status;
+    }
+
+    /** @param array{package: string, path: string} $plan */
+    private static function createProjectCommand(string $composer, array $plan): string
+    {
+        // Quote the binary only when it needs it: /usr/bin/composer is
+        // readable, a path with a space is not.
+        $binary = preg_match('#^[A-Za-z0-9_./-]+$#', $composer) === 1
+            ? $composer
+            : escapeshellarg($composer);
+
+        return sprintf(
+            '%s create-project %s %s --stability=alpha',
+            $binary,
+            escapeshellarg($plan['package']),
+            escapeshellarg($plan['path']),
+        );
+    }
+
+    /** The Composer binary, looked up on PATH — never assumed to exist. */
+    private static function composer(): ?string
+    {
+        $path = getenv('PATH');
+        $path = $path === false ? '' : $path;
+
+        foreach (explode(PATH_SEPARATOR, $path) as $directory) {
+            if ($directory === '') {
+                continue;
+            }
+
+            $candidate = rtrim($directory, '/') . '/composer';
+
+            if (is_file($candidate) && is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
     }
 
     /** @param list<string> $argv */
@@ -155,6 +349,7 @@ final class Application
         $output->line('  wispr explain CODE      what a failure means and how to fix it');
         $output->line('  wispr serve [addr]      start the development server');
         $output->line('  wispr mcp               serve the map to an agent over MCP (stdio)');
+        $output->line('  wispr new <type> <dir>  create a project from the blank, api or blog archetype');
         $output->line('  wispr <command>         run a discovered console command');
 
         return 0;

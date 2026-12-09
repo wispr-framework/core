@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wispr — a PHP 8.6 framework that describes itself in one file</title>
+<style>
+:root{
+  --bg:#0b1220; --bg-2:#0f1829; --ink:#eef2f9; --muted:#93a0b8; --line:#1e2b45;
+  --accent:#6ea8fe; --ok:#7ee2b8; --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--ink);
+  font:16px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1060px;margin:0 auto;padding:0 24px}
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* header */
+header{border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:64px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;color:var(--ink)}
+.mark svg{width:26px;height:26px}
+.nav nav{display:flex;gap:22px;margin-left:auto;font-size:14.5px}
+.nav nav a{color:var(--muted)}
+.nav nav a:hover{color:var(--ink);text-decoration:none}
+.ghost{border:1px solid var(--line);border-radius:8px;padding:7px 13px;color:var(--ink)!important}
+
+/* hero */
+.hero{padding:84px 0 64px;display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:start}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin:0 0 22px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+h1{font-size:clamp(34px,4.4vw,52px);line-height:1.08;letter-spacing:-.03em;margin:0 0 22px;font-weight:680}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{font-size:18.5px;color:#c2cde0;margin:0 0 18px;max-width:33rem}
+.sub{color:var(--muted);margin:0 0 32px;max-width:33rem}
+
+.install{display:flex;align-items:center;gap:12px;background:var(--bg-2);border:1px solid var(--line);
+  border-radius:10px;padding:12px 14px;font-family:var(--mono);font-size:14px;max-width:33rem}
+.install .prompt{color:#4d5f7d;user-select:none}
+.install code{color:#dbe6f7;overflow:auto;white-space:nowrap}
+
+.cta{display:flex;gap:14px;margin-top:26px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--accent);color:#08111f;border-radius:9px;padding:11px 18px;font-weight:650;font-size:15px}
+.btn:hover{text-decoration:none;filter:brightness(1.07)}
+.link-quiet{color:var(--muted);font-size:14.5px}
+
+/* code card */
+.card{background:var(--bg-2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.card-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--line);
+  font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+.card-head .b{width:9px;height:9px;border-radius:50%;background:#24344f}
+pre{margin:0;padding:18px 18px 22px;font-family:var(--mono);font-size:13.2px;line-height:1.75;overflow:auto}
+.t-kw{color:#c084fc}.t-str{color:#7ee2b8}.t-fn{color:#6ea8fe}.t-cm{color:#5a6b88}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:0 0 92px}
+.stat{background:var(--bg-2);padding:26px 24px}
+.stat .n{font-size:30px;font-weight:670;letter-spacing:-.02em;font-family:var(--mono)}
+.stat .n span{font-size:15px;color:var(--muted);font-weight:400;margin-left:4px}
+.stat .l{color:var(--muted);font-size:13.5px;margin-top:6px}
+
+/* features */
+section.block{padding:0 0 92px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0 0 26px;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+.f{} 
+.f h3{font-size:17px;margin:0 0 8px;letter-spacing:-.01em}
+.f p{margin:0;color:var(--muted);font-size:15px}
+.f .k{font-family:var(--mono);font-size:12.5px;color:var(--accent);margin-bottom:10px;display:block}
+
+/* honesty band */
+.band{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:44px 0;margin:0 0 92px}
+.band p{margin:0;color:#c2cde0;font-size:16.5px;max-width:60rem}
+.band strong{color:var(--ink)}
+
+/* docs teaser */
+.docs{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-bottom:92px}
+.docs .card{padding:24px}
+.docs h3{margin:0 0 6px;font-size:16px}
+.docs p{margin:0 0 14px;color:var(--muted);font-size:14.5px}
+.docs ul{margin:0;padding-left:18px;color:var(--muted);font-size:14.5px}
+.docs li{margin:4px 0}
+
+footer{border-top:1px solid var(--line);padding:30px 0 46px;color:var(--muted);font-size:13.5px;
+  display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+footer .right{margin-left:auto;display:flex;gap:20px}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;gap:38px;padding:56px 0 44px}
+  .stats,.grid,.docs{grid-template-columns:1fr}
+  .stats{gap:1px}
+  .nav nav{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <span class="mark">
+      <svg viewBox="0 0 32 32" fill="none" stroke="#6ea8fe" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 11 L10.5 22 L16 14 L21.5 22 L26 11"/>
+      </svg>
+      wispr
+    </span>
+    <nav>
+      <a href="#">Docs</a>
+      <a href="#">Benchmarks</a>
+      <a href="#">GitHub</a>
+      <a class="ghost" href="#">Install</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <div>
+      <p class="eyebrow"><span class="dot"></span> v0.1.0-alpha · PHP 8.6 · MIT</p>
+      <h1>A framework that <em>describes itself</em> in one file you can read.</h1>
+      <p class="lede">Wispr compiles your routes into a committed map, boots it without ceremony, and dispatches in 0.6 µs. No container magic, no discovery at runtime, no surprise at boot.</p>
+      <p class="sub">Small kernel. Explicit map. Secure by default.</p>
+
+      <div class="install">
+        <span class="prompt">$</span>
+        <code>composer create-project wispr/app my-app</code>
+      </div>
+
+      <div class="cta">
+        <a class="btn" href="#">Read the 10-minute tutorial</a>
+        <a class="link-quiet" href="#">or browse the source →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><span class="b"></span><span class="b"></span><span class="b"></span> app/Booking/Bookings.php</div>
+<pre><span class="t-kw">final class</span> <span class="t-fn">Bookings</span>
+{
+    <span class="t-cm">// The map is compiled from this attribute.</span>
+    #[<span class="t-fn">Get</span>(<span class="t-str">'/bookings/{id}'</span>)]
+    <span class="t-kw">public function</span> <span class="t-fn">show</span>(<span class="t-fn">BookingRepository</span> $bookings, <span class="t-kw">int</span> $id): <span class="t-fn">Response</span>
+    {
+        <span class="t-kw">return</span> <span class="t-fn">Response</span>::<span class="t-fn">json</span>($bookings-&gt;<span class="t-fn">find</span>($id));
+    }
+}</pre>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat">
+      <div class="n">0.63<span>µs</span></div>
+      <div class="l">dispatch, measured in-process — 5× faster than Slim 4</div>
+    </div>
+    <div class="stat">
+      <div class="n">22 825<span>req/s</span></div>
+      <div class="l">a 201-file app on two cores, php -S, same bench as the others</div>
+    </div>
+    <div class="stat">
+      <div class="n">0</div>
+      <div class="l">runtime dependencies in the kernel</div>
+    </div>
+  </div>
+
+  <section class="block">
+    <h2>Three decisions</h2>
+    <div class="grid">
+      <div class="f">
+        <span class="k">map</span>
+        <h3>The route table is a file</h3>
+        <p><code>wispr map</code> writes <code>app.map.php</code>. You diff it in a pull request, the build refuses it when it drifts, and nothing is discovered at boot.</p>
+      </div>
+      <div class="f">
+        <span class="k">secure</span>
+        <h3>Safe unless you say otherwise</h3>
+        <p>Escaped output, CSRF before dispatch, hardened cookies, Argon2id and TOTP. Unknown validation rules throw instead of passing.</p>
+      </div>
+      <div class="f">
+        <span class="k">honest</span>
+        <h3>Benchmarks you can rerun</h3>
+        <p>The four implementations, the client and the raw JSON ship in the repository — including the run where Wispr lost.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="band">
+    <p><strong>Not a Laravel replacement.</strong> No ORM, no admin panel, no template engine in the kernel. Wispr is the small, fast, legible thing you reach for when a full-stack framework is more machinery than the problem.</p>
+  </div>
+
+  <div class="docs">
+    <div class="card">
+      <h3>Start</h3>
+      <p>From install to a working page.</p>
+      <ul>
+        <li>Tutorial: your first route</li>
+        <li>Deploying an application</li>
+        <li>Archetypes: blank, api, blog</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Understand</h3>
+      <p>Why it is built this way.</p>
+      <ul>
+        <li>Why a map instead of discovery</li>
+        <li>What the kernel refuses to do</li>
+        <li>The security model, plainly</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap" style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;width:100%">
+    <span>MIT © 2026 Frédéric Blanc</span>
+    <span class="right">
+      <a href="#">llms.txt</a>
+      <a href="#">MCP</a>
+      <a href="#">Changelog</a>
+    </span>
+  </div>
+</footer>
+
+</body>
+</html>

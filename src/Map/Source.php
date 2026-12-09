@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Wispr\Map;
 
+use Wispr\ErrorCatalogue;
+
 /**
  * The source tree, as the compiler and the guard both need to see it.
  * One walk, one definition of "what is a source file", so a fingerprint can
@@ -15,9 +17,17 @@ final class Source
     public static function phpFiles(string $directory): array
     {
         $files = [];
-        $iterator = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
-        );
+
+        try {
+            $iterator = new \RecursiveIteratorIterator(
+                new \RecursiveDirectoryIterator($directory, \FilesystemIterator::SKIP_DOTS),
+            );
+        } catch (\UnexpectedValueException) {
+            // A scan prefix pointing at a directory that does not exist or cannot
+            // be read is a configuration mistake, and it must say so: the raw
+            // exception names an internal SPL class and no path the user set.
+            throw ErrorCatalogue::error('E_MAP_SCAN_UNREADABLE', ['path' => $directory]);
+        }
 
         foreach ($iterator as $file) {
             if ($file->isFile() && $file->getExtension() === 'php') {

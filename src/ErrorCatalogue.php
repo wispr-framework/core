@@ -27,6 +27,11 @@ final class ErrorCatalogue
             'message' => 'app.map.php is older than the code.',
             'fix' => 'Run `wispr map` and commit the result.',
         ],
+        'E_MAP_SCAN_UNREADABLE' => [
+            'status' => 500,
+            'message' => 'A directory listed in boot.php cannot be read.',
+            'fix' => 'Check the path and its permissions: a scan prefix must point at a readable directory.',
+        ],
         'E_MAP_MISSING' => [
             'status' => 500,
             'message' => 'app.map.php is missing, and this is not a development boot.',

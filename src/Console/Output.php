@@ -25,8 +25,11 @@ final class Output
         $stdout = $out ?? fopen('php://stdout', 'w');
         $stderr = $err ?? fopen('php://stderr', 'w');
 
-        $this->out = $stdout === false ? STDOUT : $stdout;
-        $this->err = $stderr === false ? STDERR : $stderr;
+        // php://output always resolves, in every SAPI; the STDOUT and STDERR
+        // constants exist in the CLI only, and a console object built by mistake
+        // under FPM must not die of an undefined constant.
+        $this->out = $stdout === false ? (fopen('php://output', 'w') ?: throw new \RuntimeException('no output stream')) : $stdout;
+        $this->err = $stderr === false ? (fopen('php://output', 'w') ?: throw new \RuntimeException('no error stream')) : $stderr;
     }
 
     public function line(string $text = ''): void

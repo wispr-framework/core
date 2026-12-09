@@ -53,7 +53,10 @@
             "php packages/database/tests/drivers.php",
             "php packages/queue/tests/storage.php",
             "php packages/queue/tests/worker.php",
-            "php packages/queue/tests/drivers.php"
+            "php packages/queue/tests/drivers.php",
+            "php packages/auth/tests/auth.php",
+            "php packages/auth/tests/ratelimit.php",
+            "php packages/oauth/tests/oauth.php"
         ],
         "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M && bash tools/analyse-apps.sh"
     }

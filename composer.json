@@ -50,6 +50,8 @@
             "php packages/database/tests/migrator.php",
             "php packages/database/tests/security.php",
             "php packages/database/tests/ids.php",
+            "php packages/admin/tests/panel.php",
+            "php packages/admin/tests/views.php",
             "php packages/database/tests/drivers.php",
             "php packages/queue/tests/storage.php",
             "php packages/queue/tests/worker.php",
@@ -57,7 +59,11 @@
             "php packages/auth/tests/auth.php",
             "php packages/auth/tests/ratelimit.php",
             "php packages/oauth/tests/oauth.php",
-            "php packages/images/tests/images.php"
+            "php packages/images/tests/images.php",
+            "php packages/quarry/tests/quarry.php",
+            "php packages/scheduler/tests/scheduler.php",
+            "php packages/affiliate/tests/affiliate.php",
+            "php packages/funding/tests/funding.php"
         ],
         "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M && bash tools/analyse-apps.sh"
     }

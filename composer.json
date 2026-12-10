@@ -17,7 +17,7 @@
         "phpstan/phpstan": "^2.1"
     },
     "suggest": {
-        "latte/latte": "The view engine our example and reference apps use — any engine works, the kernel ships none"
+        "latte/latte": "The view engine our example and reference apps use \u2014 any engine works, the kernel ships none"
     },
     "autoload": {
         "psr-4": {
@@ -56,7 +56,8 @@
             "php packages/queue/tests/drivers.php",
             "php packages/auth/tests/auth.php",
             "php packages/auth/tests/ratelimit.php",
-            "php packages/oauth/tests/oauth.php"
+            "php packages/oauth/tests/oauth.php",
+            "php packages/images/tests/images.php"
         ],
         "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M && bash tools/analyse-apps.sh"
     }

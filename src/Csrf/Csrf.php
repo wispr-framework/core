@@ -29,6 +29,27 @@ final class Csrf
     }
 
     /**
+     * Refuses any state-changing request without a valid token — cookie or not.
+     *
+     * guard() deliberately lets a cookieless request through, so a cached public
+     * page can post without a session. That is right for a contact form and
+     * wrong for anything that writes a row somebody will see: a public pledge,
+     * a comment, a vote. Use this one there.
+     */
+    public function guardStrict(Request $request): void
+    {
+        if (in_array($request->method, self::SAFE_METHODS, true)) {
+            return;
+        }
+
+        $sent = $request->post[$this->key] ?? $request->header(self::HEADER);
+
+        if (!$this->verify($sent)) {
+            throw ErrorCatalogue::error('E_CSRF');
+        }
+    }
+
+    /**
      * The token for this session, created on first use. Stable, so every form on
      * every page of one session carries the same value.
      */

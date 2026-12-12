@@ -14,4 +14,12 @@ interface Account extends User
     public function email(): string;
 
     public function name(): string;
+
+    /**
+     * When this address was proved, or null while it has not been.
+     *
+     * The screens read it to decide what an account may do before confirmation —
+     * publish, promise, collect — and the application decides what to write.
+     */
+    public function emailVerifiedAt(): ?string;
 }

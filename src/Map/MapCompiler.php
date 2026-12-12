@@ -20,16 +20,31 @@ final class MapCompiler
     ) {
     }
 
-    /** @return array{routes: list<array>, commands: list<array>, sources: array{prefixes: array<string, string>, fingerprint: string|null}} */
+    /**
+     * @return array{
+     *     routes: list<array>,
+     *     commands: list<array>,
+     *     sources: array{prefixes: array<string, string>, fingerprint: string|null},
+     *     warnings: list<string>
+     * }
+     */
     public function compile(): array
     {
         $routes = [];
         $commands = [];
+        $warnings = [];
 
         foreach ($this->prefixes as $prefix => $directory) {
+            // A prefix pointing nowhere used to be skipped in silence, which is how
+            // a package rename cost a route: the map was written, one page fewer
+            // worked, and nothing said why.
             if (!is_dir($directory)) {
+                $warnings[] = sprintf('scan prefix %s points at %s, which does not exist', $prefix, $directory);
+
                 continue;
             }
+
+            $mapped = 0;
 
             foreach (Source::phpFiles($directory) as $file) {
                 $class = $this->classOf($file, $prefix, $directory);
@@ -45,6 +60,8 @@ final class MapCompiler
                 if (!class_exists($class)) {
                     continue;
                 }
+
+                $mapped++;
 
                 $reflection = new \ReflectionClass($class);
 
@@ -75,6 +92,13 @@ final class MapCompiler
                     }
                 }
             }
+
+            // The prefix resolves no class at all: either it names a namespace the
+            // package no longer declares, or it points at a directory that holds
+            // nothing. Both are invisible in a working application.
+            if ($mapped === 0) {
+                $warnings[] = sprintf('scan prefix %s maps no class under %s', $prefix, $directory);
+            }
         }
 
         usort($routes, static fn (array $a, array $b): int => [$a['path'], $a['verb']] <=> [$b['path'], $b['verb']]);
@@ -83,6 +107,7 @@ final class MapCompiler
         $prefixes = $this->relativePrefixes();
 
         return [
+            'warnings' => $warnings,
             'routes' => $routes,
             'commands' => $commands,
             'sources' => [
@@ -226,6 +251,14 @@ final class MapCompiler
         $relative = [];
 
         foreach ($this->prefixes as $prefix => $directory) {
+            // A prefix pointing nowhere has already been reported as a warning, and
+            // it has no path to store: computing one from a realpath() that failed
+            // produced an empty string, then a directory nobody asked about, then a
+            // permission error from the fingerprint walk.
+            if (!is_dir($directory)) {
+                continue;
+            }
+
             $relative[$prefix] = $this->root === null
                 ? $directory
                 : $this->relativePath($directory, $this->root);

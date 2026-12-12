@@ -17,4 +17,10 @@ interface Accounts extends UserRepository
     public function create(string $email, string $name, string $passwordHash): Account;
 
     public function updatePassword(User $user, string $passwordHash): void;
+
+    /**
+     * Records that the address was proved. Called from the link, once: the
+     * first confirmation wins and a second link changes nothing.
+     */
+    public function markEmailVerified(int|string $id): void;
 }

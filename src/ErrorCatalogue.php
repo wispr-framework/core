@@ -32,6 +32,11 @@ final class ErrorCatalogue
             'message' => 'A directory listed in boot.php cannot be read.',
             'fix' => 'Check the path and its permissions: a scan prefix must point at a readable directory.',
         ],
+        'E_PACKAGE_NOT_INSTALLED' => [
+            'status' => 500,
+            'message' => 'A package named in boot.php is not installed.',
+            'fix' => 'Run `composer require wispr/<name>`, then `composer dump-autoload`, or remove the package from boot.php.',
+        ],
         'E_MAP_MISSING' => [
             'status' => 500,
             'message' => 'app.map.php is missing, and this is not a development boot.',

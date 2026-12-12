@@ -238,6 +238,14 @@ final class Application
     {
         $compiler = new MapCompiler((require $root . '/boot.php')['scan'], $root);
         $map = $compiler->compile();
+
+        // Warnings go to stderr and do not fail the command: a map is still written,
+        // but a prefix that resolves nothing is exactly how a route disappears
+        // without anyone noticing, so it must be said out loud.
+        foreach ($map['warnings'] as $warning) {
+            $output->error('warning: ' . $warning);
+        }
+
         $rendered = $compiler->render($map);
 
         if (in_array('--check', $argv, true)) {

@@ -14,7 +14,11 @@ interface Accounts extends UserRepository
 
     public function findById(int|string $id): ?Account;
 
-    public function create(string $email, string $name, string $passwordHash): Account;
+    /**
+     * @param string|null $publicName the name the person chose for their link, already
+     *        a slug; null means "derive one", which is what a caller with no form does
+     */
+    public function create(string $email, string $name, string $passwordHash, ?string $publicName = null): Account;
 
     public function updatePassword(User $user, string $passwordHash): void;
 

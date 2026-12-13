@@ -40,6 +40,30 @@ final class Response
      * A redirect after a form submission: 303 tells the browser to follow with a
      * GET, so a refresh cannot resubmit the form.
      */
+    /**
+     * A file, sent as it lies.
+     *
+     * The type is given by the caller — never sniffed from the request — and a long
+     * cache is safe only when the caller names files by their content, which the
+     * application does (a random part in the name).
+     */
+    public static function file(string $path, string $type, int $cacheSeconds = 0): self
+    {
+        $body = @file_get_contents($path);
+
+        if ($body === false) {
+            throw new HttpError(404, 'E_FILE_NOT_FOUND', 'No file at that path.', 'Check the name you asked for.');
+        }
+
+        return new self($body, 200, [
+            'Content-Type' => $type,
+            'Content-Length' => (string) strlen($body),
+            'Cache-Control' => $cacheSeconds > 0
+                ? 'public, max-age=' . $cacheSeconds . ', immutable'
+                : 'no-store',
+        ]);
+    }
+
     public static function redirect(string $location, int $code = 303): self
     {
         return new self('', $code, ['Location' => $location]);

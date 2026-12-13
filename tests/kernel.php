@@ -166,4 +166,19 @@ $harness->ok('e() escapes quotes and tags', e('<a href="x">') === '&lt;a href=&q
 $harness->ok('e() keeps null empty', e(null) === '');
 $harness->ok('e() keeps an int readable', e(42) === '42');
 
+echo "\na file is a response\n";
+
+// Pictures are served by the application, not by the web server: an app that keeps a
+// copy of what it shows needs a way to hand bytes back with an honest type.
+$tmp = sys_get_temp_dir() . '/wispr-response-file-' . bin2hex(random_bytes(4)) . '.png';
+file_put_contents($tmp, "\x89PNG\r\n\x1a\nnot really");
+
+$file = \Wispr\Response::file($tmp, 'image/png', cacheSeconds: 3600);
+$harness->ok('Response::file returns the bytes', $file->body === file_get_contents($tmp));
+$harness->ok('with the type it was given', ($file->headers()['Content-Type'] ?? '') === 'image/png');
+$harness->ok('and a cache that says immutable', str_contains($file->headers()['Cache-Control'] ?? '', 'immutable'));
+
+@unlink($tmp);
+$harness->throws('a missing file is a 404, not an empty body', static fn () => \Wispr\Response::file($tmp, 'image/png'), \Wispr\HttpError::class, 'E_FILE_NOT_FOUND');
+
 exit($harness->report());

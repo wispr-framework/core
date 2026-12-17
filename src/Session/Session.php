@@ -32,6 +32,7 @@ final class Session
         private readonly SessionStore $store,
         private readonly int $ttl,
         private readonly bool $secure,
+        private readonly string $name = self::COOKIE,
     ) {
     }
 
@@ -39,10 +40,15 @@ final class Session
      * @param string|null $cookie The incoming cookie value, if any. An unknown or
      *                            malformed value silently starts a new session.
      */
-    public static function load(?string $cookie, SessionStore $store, int $ttl = 7200, bool $secure = true): self
+    public static function load(?string $cookie, SessionStore $store, int $ttl = 7200, bool $secure = true, string $cookieName = self::COOKIE): self
     {
+        // The cookie name ends up in a Set-Cookie header: only a plain identifier.
+        if (preg_match('/^[A-Za-z0-9_]{1,40}$/', $cookieName) !== 1) {
+            throw new \InvalidArgumentException('A session cookie name must be a short identifier.');
+        }
+
         $valid = is_string($cookie) && preg_match(self::ID_PATTERN, $cookie) === 1;
-        $session = new self($valid ? (string) $cookie : bin2hex(random_bytes(32)), $store, $ttl, $secure);
+        $session = new self($valid ? (string) $cookie : bin2hex(random_bytes(32)), $store, $ttl, $secure, $cookieName);
         $session->fromCookie = $valid;
 
         return $session;
@@ -148,6 +154,17 @@ final class Session
         }
     }
 
+    /**
+     * Closes every session of this store whose data matches — the current one too
+     * when it matches, so call login() afterwards to hand that browser a fresh id.
+     *
+     * @param callable(array<string, mixed>): bool $match
+     */
+    public function purge(callable $match): int
+    {
+        return $this->store->purge($match);
+    }
+
     public function destroy(): void
     {
         $this->store->destroy($this->id);
@@ -171,14 +188,14 @@ final class Session
     public function cookie(): ?Cookie
     {
         if ($this->destroyed) {
-            return new Cookie(self::COOKIE, '', 1, '/', $this->secure);
+            return new Cookie($this->name, '', 1, '/', $this->secure);
         }
 
         if ($this->data === null) {
             return null;
         }
 
-        return new Cookie(self::COOKIE, $this->id, time() + $this->ttl, '/', $this->secure);
+        return new Cookie($this->name, $this->id, time() + $this->ttl, '/', $this->secure);
     }
 
     /** @return array<string, mixed> */

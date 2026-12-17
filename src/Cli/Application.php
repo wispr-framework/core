@@ -11,6 +11,7 @@ use Wispr\ErrorCatalogue;
 use Wispr\Kernel;
 use Wispr\Map\MapCompiler;
 use Wispr\Mcp\Server;
+use Wispr\OutOfOrder;
 use Wispr\Surface;
 
 /**
@@ -46,10 +47,13 @@ final class Application
 
         return match ($command) {
             'map' => self::map($root, $argv, $output),
+            'audit' => self::audit($root, $argv, $output),
             'describe' => self::describe($root, $argv, $output),
             'explain' => self::explain($argv, $output),
             'serve' => self::serve($root, $argv, $output),
             'mcp' => self::mcp($root, $output),
+            'ooo' => self::outOfOrder($root, $argv, $output),
+            'live' => self::live($root, $output),
             'new' => self::create($root, $argv, $output),
             'help', '--help', '-h' => self::help($output),
             default => self::run($root, $command, $argv, $output, $container),
@@ -269,6 +273,49 @@ final class Application
     }
 
     /** @param list<string> $argv */
+    /**
+     * Static security checks, for CI: a state-changing route without a CSRF check,
+     * a query built by interpolation, a value printed without e(), a secret in a
+     * source file, a front controller without the production guard or the headers.
+     * Exit code 1 on an error — `--strict` also fails on a warning.
+     *
+     * @param list<string> $argv
+     */
+    private static function audit(string $root, array $argv, Output $output): int
+    {
+        $issues = (new Audit())->run($root);
+        $errors = count(array_filter($issues, static fn (array $i): bool => $i['severity'] === 'error'));
+        $warnings = count($issues) - $errors;
+
+        if (in_array('--json', $argv, true)) {
+            $output->line((string) json_encode(
+                ['errors' => $errors, 'warnings' => $warnings, 'issues' => $issues],
+                JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES,
+            ));
+        } else {
+            foreach ($issues as $issue) {
+                $output->line(sprintf(
+                    '%-7s %-11s %s%s  %s',
+                    $issue['severity'],
+                    $issue['check'],
+                    $issue['file'],
+                    $issue['line'] === null ? '' : ':' . $issue['line'],
+                    $issue['message'],
+                ));
+            }
+
+            $output->line(sprintf('%d error(s), %d warning(s)', $errors, $warnings));
+
+            if ($errors === 0 && $warnings === 0) {
+                $output->line('audit: clean');
+            }
+        }
+
+        $strict = in_array('--strict', $argv, true);
+
+        return $errors > 0 || ($strict && $warnings > 0) ? 1 : 0;
+    }
+
     private static function describe(string $root, array $argv, Output $output): int
     {
         $kernel = new Kernel(require $root . '/app.map.php');
@@ -353,12 +400,40 @@ final class Application
         $output->line('  small kernel, explicit map, no magic at boot');
         $output->line();
         $output->line('  wispr map [--check]     rebuild app.map.php from attributes');
+        $output->line('  wispr audit [--json]    static security checks over the application');
         $output->line('  wispr describe [--json] print the whole surface of the app');
         $output->line('  wispr explain CODE      what a failure means and how to fix it');
         $output->line('  wispr serve [addr]      start the development server');
         $output->line('  wispr mcp               serve the map to an agent over MCP (stdio)');
+        $output->line('  wispr ooo [note]        close the site: every page answers 503 until wispr live');
+        $output->line('  wispr live              reopen the site closed by wispr ooo');
         $output->line('  wispr new <type> <dir>  create a project from the blank, api or blog archetype');
         $output->line('  wispr <command>         run a discovered console command');
+
+        return 0;
+    }
+
+    /**
+     * Out of order: the whole site closed on purpose, for a deploy, a migration or a
+     * broken release. Deliberately not Laravel's `down`: the flag is one file the
+     * front controller reads before the kernel boots — it works when the application
+     * itself cannot boot.
+     *
+     * @param list<string> $argv
+     */
+    private static function outOfOrder(string $root, array $argv, Output $output): int
+    {
+        $note = trim(implode(' ', array_slice($argv, 2)));
+
+        OutOfOrder::close($root, $note);
+        $output->line('Out of order: every page answers 503 until `wispr live`' . ($note === '' ? '.' : ": {$note}"));
+
+        return 0;
+    }
+
+    private static function live(string $root, Output $output): int
+    {
+        $output->line(OutOfOrder::open($root) ? 'Live again.' : 'Already live.');
 
         return 0;
     }

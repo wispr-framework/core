@@ -1,5 +1,97 @@
 # Changelog
 
+## 0.2.0-alpha — 2026-12-17
+
+The workshop publishes its packages. This release gathers everything since
+`0.1.0-alpha.2`: the public names of the authentication and view packages, the
+Admin panel, the new small packages, and the harness that keeps documentation,
+publication and changelog from drifting apart again.
+
+### Packages and archetypes
+
+- **New public packages:** `wispr/admin`, `wispr/affiliate`, `wispr/calendar`,
+  `wispr/countersign`, `wispr/database`, `wispr/env`, `wispr/format`,
+  `wispr/i18n`, `wispr/images`, `wispr/inflector`, `wispr/mail`, `wispr/oauth`,
+  `wispr/palette`, `wispr/pledges`, `wispr/qr`, `wispr/quarry`, `wispr/queue`,
+  `wispr/scheduler` and `wispr/testing`, plus the `wispr/app`, `wispr/api` and
+  `wispr/blog` archetypes. Each has a reference page, a README and a CI workflow;
+  `tools/packages.php` is the manifest.
+- **`wispr/countersign`** is the public name of the authentication screens package
+  (sign in, sign up, verification, magic links, password reset, 2FA and account
+  screens). **`wispr/quarry`** is the public name of the view layer package.
+- **`wispr/qr`** gives the framework a dependency-free QR Code: a pure-PHP encoder
+  and an SVG renderer with rounded modules and an optional centre logo, readable
+  at error correction level H and usable on light backgrounds only.
+- **`wispr/palette`** turns one seed colour into a measured day/night palette
+  (WCAG contrast, OKLCH adjustments, `--accent-on-soft`) and ships a native colour
+  field with no external dependency.
+- **`wispr/calendar`**, **`wispr/format`**, **`wispr/i18n`**, **`wispr/inflector`**
+  and **`wispr/env`** cover date grids and a styled date field, money/date/plural
+  formatting, PHP-catalogue translations with a plain `?lang=` switch, heuristic
+  pluralisation with declared ambiguous refusals, and `.env` reading.
+
+### Kernel, database and Admin
+
+- **Kernel:** the map is the contract (`wispr map --check` fails on drift);
+  constructor injection, explicit error codes with a fix, escaping by default,
+  CSRF before dispatch, lazy hardened sessions and an MCP surface over the map.
+- **Database:** schema and migrations, bound queries, `orderBy($column, $direction,
+  nullsLast: true)` / `Resource::$orderByNullsLast` so undated rows sort last
+  instead of first in SQLite, public identifiers, drivers and ids tests.
+- **Admin panel:** declared fields (`text`, `textarea`, `select`, `money`, `bool`,
+  `date`, `file`), select options as the whitelist, search, visible-column choice,
+  mandatory columns, soft delete with a trash filter, restore, bulk delete/restore
+  with every row checked before the first write, `beforeDelete` refusals, server
+  defaults, `listedOnly` display fields, `after` hints that receive the row,
+  multipart file fields with `accept` and a `store` callback run after the column
+  write, translations for every visible word, and a single-line form footer with
+  Save left and Delete right.
+
+### Authentication (Countersign)
+
+- Hardened sign-in screens: signup/verify/reset are opt-in, Argon2id passwords,
+  password policy (12–128 characters, breach lookup), rate limiting, session
+  revocation (`logoutEverywhere()`), and hooks for login/password changes.
+- **Magic links survive mail scanners:** `GET /magic/{token}` peeks and asks for a
+  POST confirmation; only that POST consumes the link.
+- **Two factors:** a password on a TOTP account opens a pending session, not an
+  account; a valid code or recovery code completes it.
+- **Intended destination:** a local `next` survives the login form, 2FA, magic
+  link, verification and reset through the session (`_auth_next`), then lands on
+  the page the reader asked for once.
+- **2FA QR:** the account screen draws a QR Code with the application logo in the
+  centre via `wispr/qr`.
+
+### Documentation and release harness
+
+- Reference pages for the new packages, and rewritten `admin.md` and
+  `countersign.md` (actual routes, upload callbacks, filters, 2FA, `next`, scanner
+  confirmation).
+- `tools/packages.php` manifest; `tools/check-packages.php` compares manifest,
+  packages on disk, docs pages, READMEs, CI workflows and `tools/publish.sh`;
+  `tools/check-scope.php` requires the page of every changed package and a
+  changelog trace; `tools/tests/harness.php` tests the harness itself.
+- `changelog.d/` fragments and `tools/release.php check|prepare`; `tools/publish.sh
+  --check` and `tools/publish-docs.sh --check` report missing or stale public
+  repositories and the documentation site without pushing.
+- CI runs `fetch-depth: 0`, the manifest and scope checks, the harness tests, the
+  new package suites, the docs build check and static analysis.
+
+## 0.1.0-alpha.4 — 2026-12-09
+
+- `Response::withHeader(string $name, string $value)` adds a header to a response,
+  so a 401 can carry `WWW-Authenticate` and the browser can open its credential
+  box. A line break in the name or value is refused.
+
+## 0.1.0-alpha.3 — 2026-12-09
+
+- A scan prefix in `boot.php` that cannot be read now throws
+  `E_MAP_SCAN_UNREADABLE` (with the path and a fix) instead of an SPL
+  `UnexpectedValueException` that named an internal class and no user path.
+- Console output falls back to `php://output` instead of the CLI-only `STDOUT`
+  and `STDERR` constants, so a console object built under FPM no longer dies of an
+  undefined constant.
+
 ## 0.1.0-alpha.2 — 2026-12-09
 
 Verifying the map moved from every request to the build.

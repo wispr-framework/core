@@ -10,6 +10,7 @@ final class Request
      * @param array<array-key, mixed> $query   Query string values, as PHP parses them
      * @param array<string, mixed>  $post    Form values, as PHP parses them
      * @param array<string, string> $headers Lowercased header names
+     * @param array<string, mixed>  $files   Uploaded files, as PHP parses them ($_FILES)
      */
     private function __construct(
         public readonly string $method,
@@ -17,6 +18,7 @@ final class Request
         public readonly array $query,
         public readonly array $post,
         public readonly array $headers,
+        public readonly array $files = [],
     ) {
     }
 
@@ -28,7 +30,7 @@ final class Request
      * @param array<string, string> $headers
      * @param array<array-key, mixed> $query
      */
-    public static function create(string $method, string $path, array $post = [], array $headers = [], array $query = []): self
+    public static function create(string $method, string $path, array $post = [], array $headers = [], array $query = [], array $files = []): self
     {
         $normalised = [];
 
@@ -36,7 +38,7 @@ final class Request
             $normalised[strtolower($name)] = $value;
         }
 
-        return new self(strtoupper($method), '/' . trim($path, '/'), $query, $post, $normalised);
+        return new self(strtoupper($method), '/' . trim($path, '/'), $query, $post, $normalised, $files);
     }
 
     public static function fromGlobals(): self
@@ -73,6 +75,9 @@ final class Request
             query: $_GET,
             post: $_POST,
             headers: $headers,
+            // An upload is part of the request like any other input: the controller should
+            // not have to reach into the superglobal to find it.
+            files: $_FILES,
         );
     }
 

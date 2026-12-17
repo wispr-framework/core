@@ -55,7 +55,7 @@ final class ErrorCatalogue
         'E_CSRF' => [
             'status' => 403,
             'message' => 'The form token is missing or does not match this session.',
-            'fix' => 'Send the token from GET /csrf in the _token field or the X-CSRF-Token header.',
+            'fix' => 'Send the token from GET /csrf in the _csrf_token field or the X-CSRF-Token header.',
         ],
         'E_HANDLER_INVALID' => [
             'status' => 500,

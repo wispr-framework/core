@@ -129,6 +129,35 @@ final class FileStore implements LockableSessionStore
     }
 
     /**
+     * Deletes every live session whose data the callback accepts. The lock side
+     * file goes with the data: nobody reopens a session id that is gone.
+     *
+     * @param callable(array<string, mixed>): bool $match
+     */
+    public function purge(callable $match): int
+    {
+        $removed = 0;
+        $files = glob($this->directory . '/*.json');
+
+        foreach ($files === false ? [] : $files as $file) {
+            $raw = @file_get_contents($file);
+            $decoded = is_string($raw) ? json_decode($raw, true) : null;
+
+            if (!is_array($decoded) || !is_array($decoded['data'] ?? null) || !$match($decoded['data'])) {
+                continue;
+            }
+
+            @unlink(substr($file, 0, -5) . '.lock');
+
+            if (@unlink($file)) {
+                $removed++;
+            }
+        }
+
+        return $removed;
+    }
+
+    /**
      * Takes an exclusive lock through a side file, not the data file: writes
      * replace the data file by rename, so locking that inode would protect
      * nothing.

@@ -22,10 +22,41 @@ final class Csrf
 
     private const HEADER = 'x-csrf-token';
 
+    /** The one field name a form posts — here, and in every package that speaks CSRF. */
+    public const FIELD = '_csrf_token';
+
+    /**
+     * The name `countersign` and the panel used before the two were unified. It is
+     * still read for one release so an application that hand-writes its forms does not
+     * break mid-deployment; nothing emits it any more.
+     */
+    public const LEGACY_FIELD = '_token';
+
     public function __construct(
         private readonly Session $session,
-        private readonly string $key = '_csrf_token',
+        private readonly string $key = self::FIELD,
     ) {
+    }
+
+    /** The hidden field's name, for a view that writes the input by hand. */
+    public function fieldName(): string
+    {
+        return $this->key;
+    }
+
+    /**
+     * The token a state-changing request carried: the configured field first, then the
+     * legacy alias (`_token`) when the default name is in use.
+     */
+    public function posted(Request $request): mixed
+    {
+        $sent = $request->post[$this->key] ?? null;
+
+        if ($sent === null && $this->key === self::FIELD) {
+            $sent = $request->post[self::LEGACY_FIELD] ?? null;
+        }
+
+        return $sent;
     }
 
     /**
@@ -42,7 +73,7 @@ final class Csrf
             return;
         }
 
-        $sent = $request->post[$this->key] ?? $request->header(self::HEADER);
+        $sent = $this->posted($request) ?? $request->header(self::HEADER);
 
         if (!$this->verify($sent)) {
             throw ErrorCatalogue::error('E_CSRF');
@@ -98,7 +129,7 @@ final class Csrf
             return;
         }
 
-        $sent = $request->post[$this->key] ?? $request->header(self::HEADER);
+        $sent = $this->posted($request) ?? $request->header(self::HEADER);
 
         if (!$this->verify($sent)) {
             throw ErrorCatalogue::error('E_CSRF');

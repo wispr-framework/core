@@ -3,8 +3,11 @@
 > A PHP 8.6 framework that describes itself in one file you can read.
 
 **Documentation:** <https://wispr-framework.github.io/> — static, searchable, and
-readable by an agent (`llms.txt`). **Packages:** `wispr/core`,
-`wispr/database`, `wispr/testing`, `wispr/mail`, `wispr/app`.
+readable by an agent (`llms.txt`). **Packages:** `wispr/core` plus `admin`,
+`affiliate`, `calendar`, `countersign`, `database`, `env`, `format`, `i18n`,
+`images`, `inflector`, `mail`, `oauth`, `palette`, `pledges`, `qr`, `quarry`,
+`queue`, `scheduler` and `testing`. **Archetypes:** `wispr/app`, `wispr/api`,
+`wispr/blog`.
 
 Wispr is a small kernel, an explicit map, and no magic at boot. The application
 compiles to `app.map.php` — a PHP file you can read, diff and review — and
@@ -85,25 +88,38 @@ repository is the same folder, if you would rather read it first — copying it
 needs no edit, its `boot.php` finds the kernel beside the repository or in
 `vendor/wispr/core/`.
 
-Published packages: `wispr/core` and `wispr/database` are on Packagist under
-`0.1.0-alpha`; `PUBLISHING.md` records what is left before a stable tag.
+Every package in `packages/` has a reference page, a README, a CI workflow and a
+line in `tools/publish.sh`; `tools/check-packages.php` refuses a gap. Releases are
+recorded in `CHANGELOG.md` (current line: `0.2.0-alpha`); the publication state of
+each package is tracked in `PUBLISHING.md`.
 
 Check the gates yourself:
 
 ```bash
-composer test                       # 15 suites, 271 checks
-composer analyse                    # PHPStan level 8, src/ and packages/database/src
+composer test                       # every kernel and package suite
+composer check                      # manifest, scope rule and harness tests
+composer release:check              # release gate: docs build, maps, changelog
+composer analyse                    # PHPStan level 8
 cd docs && php bin/docs docs:build  # the documentation site, static
 ```
 
+### Changelog fragments
+
+A change to `src/` or `packages/*/src/` leaves a fragment in `changelog.d/`
+(`YYYY-MM-DD-<slug>.md`, a bullet). `php8.6 tools/release.php prepare X.Y.Z-alpha`
+assembles the fragments into a dated `CHANGELOG.md` entry. `tools/check-scope.php`
+runs in CI and asks for the page of every package whose source changed, plus that
+changelog trace.
+
 ## Status
 
-Pre-alpha, and honest about it: the kernel is feature-complete for what it claims
-— routing from the map, validation, session, CSRF, auth with TOTP, console,
-MCP — and `wispr/database` exists, but nothing is published on Packagist yet, so
-`composer require` does not work. Mail, queue and storage do not exist. Nothing
-here competes with Laravel or Symfony; Wispr aims at the case where a small,
-auditable surface matters more than batteries.
+Pre-alpha, and honest about it: the kernel covers routing from the map,
+validation, session, CSRF, auth with TOTP, console and MCP; packages cover
+database, admin, countersign, mail, queue, scheduler, images, oauth, quarry,
+pledges, affiliate, i18n, palette, calendar, format, inflector, env, qr and
+testing. `0.2.0-alpha` is the current line. Nothing here competes with Laravel or
+Symfony; Wispr aims at the case where a small, auditable surface matters more
+than batteries.
 
 ## License
 

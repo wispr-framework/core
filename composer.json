@@ -17,7 +17,7 @@
         "phpstan/phpstan": "^2.1"
     },
     "suggest": {
-        "latte/latte": "The view engine our example and reference apps use \u2014 any engine works, the kernel ships none"
+        "latte/latte": "The view engine our example and reference apps use — any engine works, the kernel ships none"
     },
     "autoload": {
         "psr-4": {
@@ -63,8 +63,16 @@
             "php packages/quarry/tests/quarry.php",
             "php packages/scheduler/tests/scheduler.php",
             "php packages/affiliate/tests/affiliate.php",
-            "php packages/pledges/tests/pledges.php"
+            "php packages/pledges/tests/pledges.php",
+            "php packages/qr/tests/qr.php",
+            "php packages/palette/tests/palette.php",
+            "php packages/calendar/tests/month.php",
+            "php packages/format/tests/format.php",
+            "php packages/inflector/tests/inflector.php",
+            "php packages/i18n/tests/i18n.php"
         ],
-        "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M && bash tools/analyse-apps.sh"
+        "analyse": "phpstan analyse -c phpstan.neon --no-progress --memory-limit=512M && bash tools/analyse-apps.sh",
+        "check": "php tools/check-packages.php && php tools/check-scope.php && php tools/tests/harness.php",
+        "release:check": "php tools/release.php check"
     }
 }

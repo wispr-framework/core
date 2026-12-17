@@ -69,6 +69,9 @@ final class Kernel
     }
 
     /** @param array{routes: list<array>, commands: list<array>} $map */
+    /** @var null|callable(int, array<string, mixed>): string */
+    private static $errorView = null;
+
     public function __construct(
         private readonly array $map,
         ?Container $container = null,
@@ -323,6 +326,17 @@ final class Kernel
         };
     }
 
+    /**
+     * How a refusal looks is the application's business: the kernel knows the code and the
+     * fix, not the site's shell. A page left plain is a page a reader thinks is broken.
+     *
+     * @param callable(int, array<string, mixed>): string $view
+     */
+    public static function dressErrors(callable $view): void
+    {
+        self::$errorView = $view;
+    }
+
     private function render(Request $request, HttpError $e): Response
     {
         return self::renderError($request, $e, $this->verbose);
@@ -357,6 +371,10 @@ final class Kernel
 
         if ($request->wantsJson()) {
             return Response::json(['error' => $payload], $e->status);
+        }
+
+        if (self::$errorView !== null) {
+            return Response::html((self::$errorView)($e->status, $payload), $e->status);
         }
 
         $html = '<h1>' . $e->status . ' : ' . e($payload['code']) . '</h1><p>' . e($payload['message']) . '</p>';

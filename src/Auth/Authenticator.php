@@ -116,6 +116,34 @@ final class Authenticator
         return true;
     }
 
+    /**
+     * The account a correct password left waiting for its second factor, or null
+     * when nothing is pending. The screens ask so a recovery code can be tried.
+     */
+    public function pendingUser(): ?User
+    {
+        return $this->pending();
+    }
+
+    /**
+     * Closes every session that belongs to this account, wherever it was opened,
+     * and returns how many went. Called when the password changes: a stolen session
+     * must not outlive the reset that was meant to end it. A pending two-factor
+     * sign-in goes with them.
+     */
+    public function logoutEverywhere(int|string $userId): int
+    {
+        return $this->session->purge(static function (array $data) use ($userId): bool {
+            foreach ([self::KEY, self::PENDING] as $key) {
+                if (isset($data[$key]) && (string) $data[$key] === (string) $userId) {
+                    return true;
+                }
+            }
+
+            return false;
+        });
+    }
+
     private function pending(): ?User
     {
         $id = $this->session->get(self::PENDING);

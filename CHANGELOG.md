@@ -77,6 +77,9 @@ publication and changelog from drifting apart again.
   repositories and the documentation site without pushing.
 - CI runs `fetch-depth: 0`, the manifest and scope checks, the harness tests, the
   new package suites, the docs build check and static analysis.
+- `tools/publish.sh` and `tools/publish-docs.sh` sync with `rsync --checksum`: a
+  same-size edit made within the previous file's timestamp is no longer skipped as
+  "up to date".
 
 ## 0.1.0-alpha.4 — 2026-12-09
 

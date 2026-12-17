@@ -16,6 +16,7 @@ publication and changelog from drifting apart again.
   `wispr/scheduler` and `wispr/testing`, plus the `wispr/app`, `wispr/api` and
   `wispr/blog` archetypes. Each has a reference page, a README and a CI workflow;
   `tools/packages.php` is the manifest.
+- Package dependencies point at the `^0.2` line (`wispr/core`, `wispr/database`, `wispr/calendar`), so the first tagged `0.2.0-alpha` release resolves.
 - **`wispr/countersign`** is the public name of the authentication screens package
   (sign in, sign up, verification, magic links, password reset, 2FA and account
   screens). **`wispr/quarry`** is the public name of the view layer package.

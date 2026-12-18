@@ -1,0 +1,1 @@
+- **`wispr/countersign`** — a sign-in destination (`next`) may be up to 4096 bytes, so a bookmarklet prefill (url, name, price, image, description) survives the login wall instead of falling back to the default page.

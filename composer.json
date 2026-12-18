@@ -52,6 +52,7 @@
             "php packages/database/tests/ids.php",
             "php packages/admin/tests/panel.php",
             "php packages/admin/tests/views.php",
+            "php packages/admin/tests/upload.php",
             "php packages/database/tests/drivers.php",
             "php packages/queue/tests/storage.php",
             "php packages/queue/tests/worker.php",

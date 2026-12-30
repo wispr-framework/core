@@ -52,6 +52,21 @@ final class ErrorCatalogue
             'message' => 'The request target is not an absolute path.',
             'fix' => 'Send an origin-form request line, for example GET /bookings; a target such as //host/path is refused.',
         ],
+        'E_REQUEST_NOT_JSON' => [
+            'status' => 415,
+            'message' => 'The request body is not declared as JSON.',
+            'fix' => 'Send Content-Type: application/json with a JSON object as the body; a form post is refused.',
+        ],
+        'E_REQUEST_TOO_LARGE' => [
+            'status' => 413,
+            'message' => 'The request body is larger than this route accepts.',
+            'fix' => 'Send a smaller body, or raise the maxBytes argument of Request::json() for this route.',
+        ],
+        'E_REQUEST_JSON_INVALID' => [
+            'status' => 400,
+            'message' => 'The request body is not a JSON object.',
+            'fix' => 'Send a JSON object, for example {"device":"…"}; an array, a scalar or malformed text is refused.',
+        ],
         'E_CSRF' => [
             'status' => 403,
             'message' => 'The form token is missing or does not match this session.',

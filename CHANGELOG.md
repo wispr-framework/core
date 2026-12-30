@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1-alpha — 2026-12-30
+
+- **`wispr/countersign`** — a sign-in destination (`next`) may be up to 4096 bytes, so a bookmarklet prefill (url, name, price, image, description) survives the login wall instead of falling back to the default page.
+- **`wispr/admin`** — file fields can upload several files (`multiple`, `maxFiles`), bound size (`maxBytes`), validate bytes server-side with the `Upload::IMAGE`, `Upload::PDF` and `Upload::TEXT` profiles, and gain a progressive drag-and-drop asset (`/assets/admin-uploads.js` and `.css`, no inline script/style). The real `<input type="file">` still works without JavaScript; text-profile uploads are UTF-8 only, PDFs are read as attachments and images are still re-encoded by the application's `store()` callback.
+- **`wispr/core`** — `Request::json()` reads the JSON body once, refuses a non-JSON content type (415), a body over the route's ceiling (413) and anything that is not a JSON object (400), and `Request::clientIp(int $trustedHops = 0)` reads the client address safely: `REMOTE_ADDR` by default, the right-most `X-Forwarded-For` entry only when a trusted proxy hop is configured. `fromGlobals()` lifts `CONTENT_TYPE` and `CONTENT_LENGTH` into the headers.
+
 ## 0.2.0-alpha — 2026-12-17
 
 The workshop publishes its packages. This release gathers everything since
